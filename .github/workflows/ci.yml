@@ -1,0 +1,60 @@
+name: CI
+
+# WPF standards checks (Emkraan/apollo docs/standards/wpf-*.md). scripts/wpf-compliance.py and
+# scripts/wpf-tokens.txt are vendored byte-identical from Apollo (Apollo is private, so a public
+# repo cannot fetch them at run time); Apollo fleet-compliance flags drift.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+jobs:
+  wpf-compliance:
+    name: WPF compliance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install PSScriptAnalyzer (pinned)
+        shell: pwsh
+        run: Install-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Scope CurrentUser -Force
+
+      - name: WPF standards checks
+        run: >
+          python3 scripts/wpf-compliance.py --root . --no-docs
+          --tokens-file scripts/wpf-tokens.txt --require-analyzer
+
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    needs: [wpf-compliance]
+    if: ${{ always() }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: No em dashes
+        run: |
+          python3 - << 'PYEOF'
+          import sys, pathlib
+          DASHES = '–—―'
+          SKIP = {'.git', '.github', 'node_modules', '__pycache__', 'dist', 'build', '.venv'}
+          found = False
+          for path in sorted(pathlib.Path('.').rglob('*.md')):
+              if any(p in SKIP for p in path.parts):
+                  continue
+              lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+              for lineno, line in enumerate(lines, 1):
+                  if any(ch in line for ch in DASHES):
+                      print(f'::error file={path},line={lineno}::Em/en dash found.')
+                      found = True
+          if found:
+              sys.exit(1)
+          PYEOF
+
+      - name: Required jobs passed
+        run: test "${{ needs.wpf-compliance.result }}" = "success"
