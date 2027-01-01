@@ -171,7 +171,7 @@ document.querySelector('.tablink').click();
 </script>
 </head>
 <body>
-<div class="logo"><img src="https://github.com/cmarko89/static-content/raw/main/logo-transparent-slim.png"></div>
+<div class="logo"><img src="https://console.emkraan.com/brand/logo-white.png"></div>
 <h1>System Inventory & Performance Report</h1>
 <p><span class="valueHeader">Computer:</span> <span class="valueData">$env:COMPUTERNAME</span> &nbsp;&nbsp;
    <span class="valueHeader">Model:</span> <span class="valueData">$(${e83c2afc2fd94f328e12a80077189f70}.Model)</span> &nbsp;&nbsp;
